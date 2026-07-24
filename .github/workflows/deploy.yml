@@ -12,12 +12,12 @@ jobs:
     environment: testing
     runs-on: ubuntu-latest
     env:
-      MONGODB_CONNECTION_PROTOCOL: mongodb+srv
+
       MONGODB_CLUSTER_ADDRESS: cluster0.m1zgybg.mongodb.net
       MONGODB_USERNAME: ${{ secrets.MONGODB_USERNAME }}
       MONGODB_PASSWORD: ${{ secrets.MONGODB_PASSWORD }}
       PORT: 8080
-      
+
     steps:
       - name: Get Code
         uses: actions/checkout@v3
@@ -28,8 +28,12 @@ jobs:
           key: ${{ env.CACHE_KEY }}-${{ hashFiles('**/package-lock.json') }}
       - name: Install dependencies
         run: npm ci
+      
       - name: Run server
-        run: npm start & npx wait-on http://127.0.0.1:$PORT # requires MongoDB Atlas to accept requests from anywhere!
+        run: |
+            npm start > server.log 2>&1 &
+            npx wait-on http://127.0.0.1:$PORT --timeout 60000
+                                                          # If wait-on fails, the step fails fast instead of hanging for hours
       - name: Run tests
         run: npm test
       - name: Output information
